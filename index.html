@@ -110,12 +110,33 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
       <button id="goto-lrp">Little Rock Pond, VT</button>
     </div>
 
+    <h3>Saved Settings</h3>
+    <div class="toolbar" style="flex-direction:column;align-items:stretch;gap:8px">
+      <button id="save-state">Save current view…</button>
+      <label class="row" style="margin:0">
+        <span>Load saved</span>
+        <select id="saved-select" style="width:100%;padding:6px;border-radius:6px;background:#29343d;color:#fff;border:1px solid #56616a">
+          <option value="">— select —</option>
+        </select>
+      </label>
+      <div class="toolbar" style="margin:0">
+        <button id="load-state">Load</button>
+        <button id="delete-state">Delete</button>
+      </div>
+      <div class="toolbar" style="margin:0">
+        <button id="export-states">Export JSON</button>
+        <button id="import-states">Import JSON</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" style="display:none">
+    </div>
+
     <h3>Help</h3>
     <p class="note">
       • Drag the treasure map to position it<br>
       • Scroll wheel over the map = zoom the real map<br>
       • Use the sliders for opacity / rotation / scale<br>
-      • <b>Topo + AT</b> = OpenTopoMap (best Appalachian Trail visibility; contours in meters)<br>• <b>USGS (ft)</b> = official US topo, contours usually in feet (AT less highlighted)<br>• <b>Outdoors</b> = CyclOSM paths &amp; trails
+      • <b>Topo + AT</b> = OpenTopoMap (best Appalachian Trail visibility; contours in meters)<br>• <b>USGS (ft)</b> = official US topo, contours usually in feet (AT less highlighted)<br>• <b>Outdoors</b> = CyclOSM paths &amp; trails<br>
+      • Save named views (map type, location, zoom, overlay position/opacity/rotation/scale) to this browser
     </p>
     <p class="note coords" id="status">Ready</p>
   </aside>
@@ -280,11 +301,191 @@ wrap.addEventListener('wheel', e => {
   // otherwise let it bubble so Leaflet can zoom the base map if desired
 }, { passive: false });
 
+
+// ---------- Saved Settings (localStorage) ----------
+const STORAGE_KEY = 'treasureMapOverlayLab.saves.v1';
+
+function getSaves() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function setSaves(obj) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+}
+
+function refreshSaveSelect() {
+  const sel = document.getElementById('saved-select');
+  const saves = getSaves();
+  const names = Object.keys(saves).sort((a, b) => a.localeCompare(b));
+  const current = sel.value;
+  sel.innerHTML = '<option value="">— select —</option>';
+  for (const name of names) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  }
+  if (names.includes(current)) sel.value = current;
+}
+
+function captureState() {
+  const center = map.getCenter();
+  // which base layer is active?
+  let mapType = 'topo';
+  for (const [key, layer] of Object.entries(layers)) {
+    if (map.hasLayer(layer)) { mapType = key; break; }
+  }
+  return {
+    name: null,
+    savedAt: new Date().toISOString(),
+    mapType,
+    center: { lat: center.lat, lng: center.lng },
+    zoom: map.getZoom(),
+    overlay: {
+      opacity: state.opacity,
+      rotation: state.rotation,
+      scale: state.scale,
+      x: state.x,
+      y: state.y,
+      visible: state.visible
+    }
+  };
+}
+
+function applyState(s) {
+  if (!s) return;
+  // base layer
+  if (s.mapType && layers[s.mapType]) {
+    map.removeLayer(currentBase);
+    currentBase = layers[s.mapType];
+    currentBase.addTo(map);
+    document.querySelectorAll('.layer-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.layer === s.mapType);
+    });
+  }
+  // view
+  if (s.center && typeof s.zoom === 'number') {
+    map.setView([s.center.lat, s.center.lng], s.zoom, { animate: true });
+  }
+  // overlay
+  if (s.overlay) {
+    const o = s.overlay;
+    state.opacity = o.opacity ?? state.opacity;
+    state.rotation = o.rotation ?? state.rotation;
+    state.scale = o.scale ?? state.scale;
+    state.x = o.x ?? state.x;
+    state.y = o.y ?? state.y;
+    if (typeof o.visible === 'boolean') state.visible = o.visible;
+    document.getElementById('opacity').value = Math.round(state.opacity * 100);
+    document.getElementById('rotation').value = state.rotation;
+    document.getElementById('scale').value = Math.round(state.scale * 100);
+    document.getElementById('toggle-overlay').textContent = state.visible ? 'Hide overlay' : 'Show overlay';
+    document.getElementById('toggle-overlay').classList.toggle('active', state.visible);
+    applyTransform();
+  }
+  document.getElementById('status').textContent = s.name
+    ? `Loaded “${s.name}”`
+    : 'State loaded';
+}
+
+document.getElementById('save-state').addEventListener('click', () => {
+  const name = prompt('Name for this saved view:');
+  if (!name || !name.trim()) return;
+  const key = name.trim();
+  const saves = getSaves();
+  if (saves[key] && !confirm(`Overwrite existing save “${key}”?`)) return;
+  const s = captureState();
+  s.name = key;
+  saves[key] = s;
+  setSaves(saves);
+  refreshSaveSelect();
+  document.getElementById('saved-select').value = key;
+  document.getElementById('status').textContent = `Saved “${key}”`;
+});
+
+document.getElementById('load-state').addEventListener('click', () => {
+  const key = document.getElementById('saved-select').value;
+  if (!key) { alert('Select a saved view first.'); return; }
+  const saves = getSaves();
+  if (!saves[key]) { alert('Save not found.'); refreshSaveSelect(); return; }
+  applyState(saves[key]);
+});
+
+document.getElementById('delete-state').addEventListener('click', () => {
+  const key = document.getElementById('saved-select').value;
+  if (!key) { alert('Select a saved view first.'); return; }
+  if (!confirm(`Delete saved view “${key}”?`)) return;
+  const saves = getSaves();
+  delete saves[key];
+  setSaves(saves);
+  refreshSaveSelect();
+  document.getElementById('status').textContent = `Deleted “${key}”`;
+});
+
+document.getElementById('export-states').addEventListener('click', () => {
+  const saves = getSaves();
+  const blob = new Blob([JSON.stringify(saves, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'treasure-map-overlay-saves.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  document.getElementById('status').textContent = 'Exported saves as JSON';
+});
+
+document.getElementById('import-states').addEventListener('click', () => {
+  document.getElementById('import-file').click();
+});
+
+document.getElementById('import-file').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Expected a JSON object of named saves');
+      }
+      const existing = getSaves();
+      const incoming = Object.keys(data);
+      if (!incoming.length) { alert('No saves found in file.'); return; }
+      const mode = confirm(
+        `Import ${incoming.length} save(s).\n\nOK = merge (overwrite same names)\nCancel = replace all existing saves`
+      );
+      const next = mode ? { ...existing, ...data } : data;
+      // basic validation: keep only objects that look like saves
+      const cleaned = {};
+      for (const [k, v] of Object.entries(next)) {
+        if (v && typeof v === 'object' && v.center && typeof v.zoom === 'number') {
+          cleaned[k] = v;
+          if (!cleaned[k].name) cleaned[k].name = k;
+        }
+      }
+      setSaves(cleaned);
+      refreshSaveSelect();
+      document.getElementById('status').textContent = `Imported ${Object.keys(cleaned).length} save(s)`;
+    } catch (err) {
+      alert('Import failed: ' + (err && err.message ? err.message : err));
+    }
+  };
+  reader.readAsText(file);
+});
+
+// populate dropdown on load
+refreshSaveSelect();
+
 // Initial
 img.onload = () => {
   applyTransform();
   document.getElementById('status').textContent = 'Map loaded — drag overlay to position, use sliders for opacity/rotation/scale';
 };
+
 </script>
 </body>
 </html>
