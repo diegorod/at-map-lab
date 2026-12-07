@@ -104,6 +104,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
     <div class="toolbar" style="margin-top:14px">
       <button id="reset-overlay">Reset overlay</button>
       <button id="toggle-overlay" class="active">Hide overlay</button>
+      <button id="lock-overlay">Lock overlay</button>
       <button id="download-map">Download PNG</button>
     </div>
 
@@ -143,6 +144,8 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
     <h3>Help</h3>
     <p class="note">
       • Drag the treasure map to position it<br>
+      • Overlay is <b>anchored to the map</b> (moves &amp; scales with pan/zoom)<br>
+      • <b>Lock overlay</b> — prevent dragging so you can pan the base map through it<br>
       • Scroll wheel over the map = zoom the real map<br>
       • Use the sliders for opacity / rotation / scale<br>
       • <b>Topo + AT</b> = OpenTopoMap (best Appalachian Trail visibility; contours in meters)<br>• <b>USGS (ft)</b> = official US topo, contours usually in feet (AT less highlighted)<br>• <b>Outdoors</b> = CyclOSM paths &amp; trails<br>
@@ -231,11 +234,59 @@ img.src = source();
 let state = {
   opacity: 0.70,
   rotation: 0,      // degrees
-  scale: 0.40,      // relative to natural size
-  x: 0,             // translate in px relative to center of container
+  scale: 0.40,      // UI scale relative to natural pixel size (at current zoom projection)
+  x: 0,             // screen px offset from map container center (derived from geo when synced)
   y: 0,
-  visible: true
+  visible: true,
+  locked: false,    // when true: cannot drag overlay; pointer events pass through
+  // Geographic anchor — overlay is fixed to the map, not the screen
+  geoLat: null,
+  geoLng: null,
+  // Image width in meters on the ground (keeps geographic size across zoom)
+  geoWidthM: null
 };
+
+// meters per pixel at a given lat + zoom (Web Mercator approximation)
+function metersPerPixel(lat, zoom) {
+  return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+}
+
+function ensureGeoFromScreen() {
+  // Initialize or refresh geographic anchor from current screen x/y/scale
+  const center = map.getCenter();
+  const z = map.getZoom();
+  const container = map.getContainer().getBoundingClientRect();
+  const cx = container.width / 2;
+  const cy = container.height / 2;
+  // Overlay center in container pixels
+  const px = cx + state.x;
+  const py = cy + state.y;
+  const ll = map.containerPointToLatLng([px, py]);
+  state.geoLat = ll.lat;
+  state.geoLng = ll.lng;
+  const mpp = metersPerPixel(ll.lat, z);
+  state.geoWidthM = (MAP_W * state.scale) * mpp;
+}
+
+function syncScreenFromGeo() {
+  if (state.geoLat == null || state.geoLng == null || state.geoWidthM == null) {
+    ensureGeoFromScreen();
+  }
+  const z = map.getZoom();
+  const mpp = metersPerPixel(state.geoLat, z);
+  // pixel size from geographic width
+  const pixelW = state.geoWidthM / mpp;
+  state.scale = pixelW / MAP_W;
+  // clamp scale for sanity
+  state.scale = Math.max(0.02, Math.min(8, state.scale));
+  const pt = map.latLngToContainerPoint([state.geoLat, state.geoLng]);
+  const container = map.getContainer().getBoundingClientRect();
+  state.x = pt.x - container.width / 2;
+  state.y = pt.y - container.height / 2;
+  // keep slider in sync without firing input loops
+  const scaleEl = document.getElementById('scale');
+  if (scaleEl) scaleEl.value = Math.round(Math.max(8, Math.min(200, state.scale * 100)));
+}
 
 function applyTransform() {
   const w = MAP_W * state.scale;
@@ -243,14 +294,28 @@ function applyTransform() {
   img.style.width = w + 'px';
   img.style.height = h + 'px';
   img.style.opacity = state.visible ? state.opacity : 0;
-  // Center the image, then apply user translation + rotation
   wrap.style.transform = `translate(calc(-50% + ${state.x}px), calc(-50% + ${state.y}px)) rotate(${state.rotation}deg)`;
+  wrap.style.pointerEvents = state.locked ? 'none' : 'auto';
+  wrap.style.cursor = state.locked ? 'default' : 'grab';
   document.getElementById('opacity-val').textContent = Math.round(state.opacity * 100) + '%';
   document.getElementById('rotation-val').textContent = state.rotation.toFixed(1) + '°';
   document.getElementById('scale-val').textContent = Math.round(state.scale * 100) + '%';
+  const lockBtn = document.getElementById('lock-overlay');
+  if (lockBtn) {
+    lockBtn.textContent = state.locked ? 'Unlock overlay' : 'Lock overlay';
+    lockBtn.classList.toggle('active', state.locked);
+  }
   document.getElementById('status').textContent =
-    `Opacity ${Math.round(state.opacity*100)}% · Rot ${state.rotation.toFixed(1)}° · Scale ${Math.round(state.scale*100)}%`;
+    `Opacity ${Math.round(state.opacity*100)}% · Rot ${state.rotation.toFixed(1)}° · Scale ${Math.round(state.scale*100)}%` +
+    (state.locked ? ' · LOCKED' : '');
 }
+
+// Keep overlay glued to the map on pan/zoom
+map.on('move zoom zoomend viewreset', () => {
+  if (state.geoLat == null) return;
+  syncScreenFromGeo();
+  applyTransform();
+});
 
 // Controls
 document.getElementById('opacity').oninput = e => {
@@ -263,6 +328,13 @@ document.getElementById('rotation').oninput = e => {
 };
 document.getElementById('scale').oninput = e => {
   state.scale = e.target.value / 100;
+  // update geographic size from new screen scale at current zoom
+  if (state.geoLat != null) {
+    const mpp = metersPerPixel(state.geoLat, map.getZoom());
+    state.geoWidthM = (MAP_W * state.scale) * mpp;
+  } else {
+    ensureGeoFromScreen();
+  }
   applyTransform();
 };
 
@@ -298,7 +370,7 @@ document.getElementById('download-map').addEventListener('click', () => {
 });
 
 document.getElementById('reset-overlay').onclick = () => {
-  state = { opacity: 0.70, rotation: 0, scale: 0.40, x: 0, y: 0, visible: true };
+  state = { opacity: 0.70, rotation: 0, scale: 0.40, x: 0, y: 0, visible: true, locked: false, geoLat: null, geoLng: null, geoWidthM: null };
   useErasedDashes = false;
   document.getElementById('erased-dashes').checked = false;
   img.src = source();
@@ -307,6 +379,7 @@ document.getElementById('reset-overlay').onclick = () => {
   document.getElementById('scale').value = 40;
   document.getElementById('toggle-overlay').textContent = 'Hide overlay';
   document.getElementById('toggle-overlay').classList.add('active');
+  ensureGeoFromScreen();
   applyTransform();
 };
 
@@ -317,10 +390,19 @@ document.getElementById('toggle-overlay').onclick = function() {
   applyTransform();
 };
 
+document.getElementById('lock-overlay').onclick = function() {
+  state.locked = !state.locked;
+  applyTransform();
+  document.getElementById('status').textContent = state.locked
+    ? 'Overlay locked — pan/zoom the base map freely'
+    : 'Overlay unlocked — drag to reposition';
+};
+
 // Drag the overlay
 let dragging = false, startX, startY, origX, origY;
 wrap.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
+  if (state.locked) return;
   dragging = true;
   wrap.classList.add('dragging');
   startX = e.clientX;
@@ -342,6 +424,8 @@ function endDrag(e) {
   dragging = false;
   wrap.classList.remove('dragging');
   try { wrap.releasePointerCapture(e.pointerId); } catch(_){}
+  // Commit new screen position to geographic anchor
+  ensureGeoFromScreen();
 }
 wrap.addEventListener('pointerup', endDrag);
 wrap.addEventListener('pointercancel', endDrag);
@@ -458,7 +542,11 @@ function captureState() {
       x: state.x,
       y: state.y,
       visible: state.visible,
-      erasedDashes: useErasedDashes
+      locked: state.locked,
+      erasedDashes: useErasedDashes,
+      geoLat: state.geoLat,
+      geoLng: state.geoLng,
+      geoWidthM: state.geoWidthM
     }
   };
 }
@@ -487,12 +575,22 @@ function applyState(s) {
     state.x = o.x ?? state.x;
     state.y = o.y ?? state.y;
     if (typeof o.visible === 'boolean') state.visible = o.visible;
+    if (typeof o.locked === 'boolean') state.locked = o.locked;
     useErasedDashes = !!o.erasedDashes;
     document.getElementById('erased-dashes').checked = useErasedDashes;
     img.src = source();
+    // Prefer saved geographic anchor when present
+    if (o.geoLat != null && o.geoLng != null && o.geoWidthM != null) {
+      state.geoLat = o.geoLat;
+      state.geoLng = o.geoLng;
+      state.geoWidthM = o.geoWidthM;
+      syncScreenFromGeo();
+    } else {
+      ensureGeoFromScreen();
+    }
     document.getElementById('opacity').value = Math.round(state.opacity * 100);
     document.getElementById('rotation').value = state.rotation;
-    document.getElementById('scale').value = Math.round(state.scale * 100);
+    document.getElementById('scale').value = Math.round(Math.max(8, Math.min(200, state.scale * 100)));
     document.getElementById('toggle-overlay').textContent = state.visible ? 'Hide overlay' : 'Show overlay';
     document.getElementById('toggle-overlay').classList.toggle('active', state.visible);
     applyTransform();
@@ -607,8 +705,9 @@ refreshSaveSelect();
 
 // Initial
 img.onload = () => {
+  ensureGeoFromScreen();
   applyTransform();
-  document.getElementById('status').textContent = 'Map loaded — drag overlay to position, use sliders for opacity/rotation/scale';
+  document.getElementById('status').textContent = 'Map loaded — overlay is anchored to the map (pans/zooms with it)';
 };
 
 </script>
