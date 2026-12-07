@@ -104,6 +104,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
     <div class="toolbar" style="margin-top:14px">
       <button id="reset-overlay">Reset overlay</button>
       <button id="toggle-overlay" class="active">Hide overlay</button>
+      <button id="download-map">Download PNG</button>
     </div>
 
     <h3>Base map</h3>
@@ -271,6 +272,29 @@ document.getElementById('erased-dashes').addEventListener('change', (e) => {
   document.getElementById('status').textContent = useErasedDashes
     ? 'Showing map with faded/erased dashes'
     : 'Showing normal map';
+});
+
+document.getElementById('download-map').addEventListener('click', () => {
+  // Draw the currently selected full-resolution map to a canvas and export PNG
+  const exportImg = new Image();
+  exportImg.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = exportImg.naturalWidth || MAP_W;
+    c.height = exportImg.naturalHeight || MAP_H;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(exportImg, 0, 0);
+    const a = document.createElement('a');
+    a.download = useErasedDashes
+      ? 'treasure-map-faded-dashes.png'
+      : 'treasure-map.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+    document.getElementById('status').textContent = 'Downloaded ' + a.download;
+  };
+  exportImg.onerror = () => {
+    document.getElementById('status').textContent = 'Download failed — image not ready';
+  };
+  exportImg.src = source();
 });
 
 document.getElementById('reset-overlay').onclick = () => {
