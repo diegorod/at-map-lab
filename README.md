@@ -8,8 +8,6 @@ Interactive tool that overlays the treasure map on a real hiking map so you can 
 
 **https://diegorod.github.io/at-map-lab/**
 
-(Enable GitHub Pages if it is not already active: Settings → Pages → Deploy from branch `main` / root.)
-
 ## Features
 
 - **Treasure map overlay** with:
