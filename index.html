@@ -105,6 +105,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
       <button data-layer="usgs" class="layer-btn">USGS (ft)</button>
       <button data-layer="cycle" class="layer-btn">Outdoors</button>
     </div>
+    <p class="note coords" id="zoom-readout" style="margin:8px 0 0">Zoom: —</p>
     <h3>Points of interest</h3>
     <div class="toolbar">
       <button id="goto-lrp">Little Rock Pond, VT</button>
@@ -182,6 +183,17 @@ const layers = {
 
 let currentBase = layers.topo;
 currentBase.addTo(map);
+
+function updateZoomReadout() {
+  const z = map.getZoom();
+  const c = map.getCenter();
+  const el = document.getElementById('zoom-readout');
+  if (el) {
+    el.textContent = `Zoom: ${Number.isInteger(z) ? z : z.toFixed(1)} · ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+  }
+}
+map.on('zoomend moveend zoom', updateZoomReadout);
+updateZoomReadout();
 
 document.querySelectorAll('.layer-btn').forEach(btn => {
   btn.addEventListener('click', () => {
