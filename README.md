@@ -10,25 +10,30 @@ After uploading the HTML and enabling GitHub Pages:
 
 **https://diegorod.github.io/at-map-lab/**
 
-## How to finish publishing (one-time)
+## Controls
 
-1. Download or copy the full `AT_Map_Lab.html` file from this conversation.
-2. Go to the repository: https://github.com/diegorod/at-map-lab
-3. Click **Add file** → **Upload files**
-4. Drag the HTML file in, rename it to `index.html` (important for GitHub Pages), commit to `main`.
-5. Go to **Settings** → **Pages** (left sidebar).
-6. Under **Build and deployment** → **Source**, choose **Deploy from a branch**.
-7. Branch: `main` / folder: `/ (root)` → **Save**.
-8. Wait 30–60 seconds. The site will be live at the URL above.
+- **Scroll wheel** — zoom in/out (centered on the cursor)
+- **Click + drag** — pan around the map
+- Buttons / slider — still work for precise zoom and Fit
+- Checkboxes — show/hide individual features
+- **View original** / **Export PNG**
 
-The file is self-contained (all map artwork and layers are embedded as data URIs), so no other assets are required.
+## How to publish / update
+
+1. Take the latest `AT_Map_Lab.html` (or `AT_Map_Lab_with_pan_zoom.html`) from the conversation artifacts.
+2. Go to https://github.com/diegorod/at-map-lab
+3. **Add file → Upload files** (or replace the existing `index.html`).
+4. Name/rename the file **`index.html`**.
+5. Commit to `main`.
+6. If Pages is not yet enabled: **Settings → Pages** → Source = Deploy from a branch → `main` / root → Save.
+
+The file is fully self-contained (map + all layer artwork embedded).
 
 ## Features
 
 - Toggle individual features (footprints, route/guide lines, pictograms, etc.)
-- Zoom / Fit map
-- View original vs edited
-- Export PNG of the current view
+- Smooth wheel zoom toward cursor + click-drag panning
+- Zoom slider, Fit, +/- buttons
+- Compare original vs edited view
+- Export current view as PNG
 - Mobile-friendly layout
-
-All changes are purely visual overlays; the original artwork remains available via the “View original” button.
