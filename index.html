@@ -105,6 +105,10 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
       <button data-layer="usgs" class="layer-btn">USGS (ft)</button>
       <button data-layer="cycle" class="layer-btn">Outdoors</button>
     </div>
+    <h3>Points of interest</h3>
+    <div class="toolbar">
+      <button id="goto-lrp">Little Rock Pond, VT</button>
+    </div>
 
     <h3>Help</h3>
     <p class="note">
@@ -166,6 +170,12 @@ document.querySelectorAll('.layer-btn').forEach(btn => {
     currentBase = layers[btn.dataset.layer];
     currentBase.addTo(map);
   });
+});
+
+// Fly to Little Rock Pond, Vermont (near AT)
+document.getElementById('goto-lrp').addEventListener('click', () => {
+  map.flyTo([43.40015, -72.95592], 15, { duration: 1.8 });
+  document.getElementById('status').textContent = 'Zoomed to Little Rock Pond, VT (near Appalachian Trail)';
 });
 
 // ----- Treasure map overlay (DOM + CSS transform) -----
