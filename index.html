@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Treasure Map Overlay Lab | One Clue Short</title>
+<title>Appalachian Footpath Treasure Map Overlay Lab</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -13,8 +13,14 @@ header { padding: 12px 18px; border-bottom: 1px solid #394047; flex-shrink: 0; }
 h1 { font-size: 20px; margin: 2px 0; color: #f4d18b; }
 small { color: #b9c0c5; }
 .main { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
-aside { padding: 14px; overflow: auto; border-right: 1px solid #394047; background: #1a1f24; }
-section { position: relative; min-width: 0; }
+.main.sidebar-hidden { grid-template-columns: 1fr; }
+.main.sidebar-hidden aside { display: none; }
+aside { padding: 14px; overflow: auto; border-right: 1px solid #394047; background: #1a1f24; min-width: 0; }
+section { position: relative; min-width: 0; min-height: 0; height: 100%; }
+#map { width: 100%; height: 100%; background: #0d1117; }
+header a { color: #e9b95e; text-decoration: none; }
+header a:hover { text-decoration: underline; }
+#toggle-sidebar { flex-shrink: 0; }
 #map { width: 100%; height: 100%; background: #0d1117; }
 
 /* Overlay that sits on top of Leaflet */
@@ -64,15 +70,23 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
 
 @media (max-width: 800px) {
   .main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .main.sidebar-hidden { grid-template-columns: 1fr; grid-template-rows: 1fr; }
   aside { max-height: 42vh; border-right: none; border-bottom: 1px solid #394047; }
+  .main.sidebar-hidden aside { display: none; }
 }
 </style>
 </head>
 <body>
 <header>
-  <small>ONE CLUE SHORT OF A TREASURE / RESEARCH TOOLS</small>
-  <h1>Treasure Map Overlay Lab</h1>
-  <small>Overlay the treasure map on a real hiking map. Adjust opacity, rotation, position &amp; scale.</small>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Appalachian Footpath Treasure Map Overlay Lab</h1>
+      <small>Overlay the treasure map on a real hiking map. Adjust opacity, rotation, position &amp; scale.
+        Inspired by <a href="https://www.youtube.com/@OneClueShortofaTreasure" target="_blank" rel="noopener noreferrer" style="color:#e9b95e">@OneClueShortofaTreasure</a>.
+      </small>
+    </div>
+    <button id="toggle-sidebar" title="Hide/show options">Hide options</button>
+  </div>
 </header>
 
 <div class="main">
@@ -116,8 +130,13 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
     </div>
     <p class="note coords" id="zoom-readout" style="margin:8px 0 0">Zoom: —</p>
     <h3>Points of interest</h3>
-    <div class="toolbar">
+    <div class="toolbar" style="flex-direction:column;align-items:stretch">
       <button id="goto-lrp">Little Rock Pond, VT</button>
+      <button id="goto-bearmtn">Bear Mountain, NY</button>
+      <button id="goto-highpoint">High Point, NJ</button>
+      <button id="goto-bluemtn">Blue Mountain, PA</button>
+      <button id="goto-maxpatch">Max Patch, NC</button>
+      <button id="goto-blygap">Bly Gap, NC</button>
     </div>
 
     <h3>Saved Settings</h3>
@@ -143,13 +162,26 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
 
     <h3>Help</h3>
     <p class="note">
-      • Drag the treasure map to position it<br>
-      • Overlay is <b>anchored to the map</b> (moves &amp; scales with pan/zoom)<br>
-      • <b>Lock overlay</b> — prevent dragging so you can pan the base map through it<br>
-      • Scroll wheel over the map = zoom the real map<br>
-      • Use the sliders for opacity / rotation / scale<br>
-      • <b>Topo + AT</b> = OpenTopoMap (best Appalachian Trail visibility; contours in meters)<br>• <b>USGS (ft)</b> = official US topo, contours usually in feet (AT less highlighted)<br>• <b>Outdoors</b> = CyclOSM paths &amp; trails<br>
-      • Save named views (map type, location, zoom, overlay position/opacity/rotation/scale) to this browser
+      <b>Overlay</b><br>
+      • Drag the treasure map to position it — it is <b>anchored to the map</b> (moves &amp; scales with pan/zoom)<br>
+      • Opacity / rotation / scale sliders fine-tune the overlay<br>
+      • <b>Lock overlay</b> — stop dragging so you can pan/zoom the base map through it<br>
+      • <b>Show Faded/Erased Dashes</b> — switch between normal and annotated trail map<br>
+      • <b>Download PNG</b> — export the current treasure map image<br>
+      • Reset overlay restores default opacity, rotation, scale, and position<br><br>
+      <b>Base map</b><br>
+      • Scroll wheel = zoom · drag empty map area = pan<br>
+      • <b>Topo + AT</b> — OpenTopoMap (best AT visibility; contours in meters)<br>
+      • <b>USGS (ft)</b> — official US topo (contours usually in feet)<br>
+      • <b>Outdoors</b> — CyclOSM paths &amp; trails<br>
+      • Zoom readout shows current zoom and map center<br><br>
+      <b>Points of interest</b> — one-click fly-to AT landmarks<br><br>
+      <b>Saved settings</b><br>
+      • <b>Save new view</b> — name and store map type, center, zoom, overlay (including geo anchor, lock, faded-dashes)<br>
+      • <b>Load / Save / Delete</b> — restore, overwrite, or remove the selected save<br>
+      • <b>Export / Import JSON</b> — backup or restore all saves<br>
+      • Defaults include LRP Start Leg &amp; LRP End Leg on first visit<br><br>
+      <b>Hide options</b> (header) collapses this sidebar for a wider map.
     </p>
     <p class="note coords" id="status">Ready</p>
   </aside>
@@ -220,10 +252,37 @@ document.querySelectorAll('.layer-btn').forEach(btn => {
   });
 });
 
-// Fly to Little Rock Pond, Vermont (near AT)
-document.getElementById('goto-lrp').addEventListener('click', () => {
-  map.flyTo([43.40015, -72.95592], 15, { duration: 1.8 });
-  document.getElementById('status').textContent = 'Zoomed to Little Rock Pond, VT (near Appalachian Trail)';
+// Fly to points of interest
+const POIS = {
+  'goto-lrp': { lat: 43.40015, lng: -72.95592, zoom: 15, label: 'Little Rock Pond, VT' },
+  'goto-highpoint': { lat: 41.32065, lng: -74.66155, zoom: 14, label: 'High Point, NJ' },
+  'goto-bearmtn': { lat: 41.3128, lng: -74.0060, zoom: 14, label: 'Bear Mountain, NY' },
+  'goto-maxpatch': { lat: 35.7970, lng: -82.9568, zoom: 14, label: 'Max Patch, NC' },
+  'goto-blygap': { lat: 34.9940, lng: -83.6002, zoom: 14, label: 'Bly Gap, NC' },
+  'goto-bluemtn': { lat: 40.7370, lng: -75.7320, zoom: 13, label: 'Blue Mountain, PA' }
+};
+Object.keys(POIS).forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('click', () => {
+    const p = POIS[id];
+    map.flyTo([p.lat, p.lng], p.zoom, { duration: 1.8 });
+    document.getElementById('status').textContent = 'Zoomed to ' + p.label;
+  });
+});
+
+// Hide / show options sidebar
+document.getElementById('toggle-sidebar').addEventListener('click', () => {
+  const main = document.querySelector('.main');
+  const btn = document.getElementById('toggle-sidebar');
+  main.classList.toggle('sidebar-hidden');
+  const hidden = main.classList.contains('sidebar-hidden');
+  btn.textContent = hidden ? 'Show options' : 'Hide options';
+  // Let layout settle, then tell Leaflet to recalculate size
+  requestAnimationFrame(() => {
+    map.invalidateSize();
+    setTimeout(() => map.invalidateSize(), 100);
+  });
 });
 
 // ----- Treasure map overlay (DOM + CSS transform) -----
