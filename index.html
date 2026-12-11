@@ -21,6 +21,29 @@ section { position: relative; min-width: 0; min-height: 0; height: 100%; }
 header a { color: #e9b95e; text-decoration: none; }
 header a:hover { text-decoration: underline; }
 #toggle-sidebar { flex-shrink: 0; }
+#gps-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(20px);
+  background: #1a1f24;
+  color: #f4d18b;
+  border: 1px solid #e9b95e;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 14px;
+  z-index: 10000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  max-width: 90vw;
+  text-align: center;
+}
+#gps-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 #map { width: 100%; height: 100%; background: #0d1117; }
 
 /* Overlay that sits on top of Leaflet */
@@ -171,6 +194,7 @@ h3 { margin: 18px 0 6px; font-size: 13px; color: #e8c580; }
       • Reset overlay restores default opacity, rotation, scale, and position<br><br>
       <b>Base map</b><br>
       • Scroll wheel = zoom · drag empty map area = pan<br>
+      • Right-click the map to copy GPS coordinates<br>
       • <b>Topo + AT</b> — OpenTopoMap (best AT visibility; contours in meters)<br>
       • <b>USGS (ft)</b> — official US topo (contours usually in feet)<br>
       • <b>Outdoors</b> — CyclOSM paths &amp; trails<br>
@@ -241,6 +265,40 @@ function updateZoomReadout() {
 }
 map.on('zoomend moveend zoom', updateZoomReadout);
 updateZoomReadout();
+
+// Right-click map → copy GPS coordinates + popup
+function showGpsToast(message) {
+  const toast = document.getElementById('gps-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(showGpsToast._t);
+  showGpsToast._t = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+map.on('contextmenu', (e) => {
+  L.DomEvent.preventDefault(e);
+  const lat = e.latlng.lat;
+  const lng = e.latlng.lng;
+  const text = lat.toFixed(6) + ', ' + lng.toFixed(6);
+  const doStatus = (msg) => {
+    const el = document.getElementById('status');
+    if (el) el.textContent = msg;
+  };
+  const onCopied = () => {
+    doStatus('Copied GPS: ' + text);
+    showGpsToast('GPS coordinates copied\n' + text);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onCopied).catch(() => {
+      window.prompt('Copy GPS coordinates:', text);
+      onCopied();
+    });
+  } else {
+    window.prompt('Copy GPS coordinates:', text);
+    onCopied();
+  }
+});
 
 document.querySelectorAll('.layer-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -354,8 +412,11 @@ function applyTransform() {
   img.style.height = h + 'px';
   img.style.opacity = state.visible ? state.opacity : 0;
   wrap.style.transform = `translate(calc(-50% + ${state.x}px), calc(-50% + ${state.y}px)) rotate(${state.rotation}deg)`;
-  wrap.style.pointerEvents = state.locked ? 'none' : 'auto';
-  wrap.style.cursor = state.locked ? 'default' : 'grab';
+  // Hidden or locked → pass all clicks through to the base map
+  const passThrough = state.locked || !state.visible;
+  wrap.style.pointerEvents = passThrough ? 'none' : 'auto';
+  wrap.style.cursor = passThrough ? 'default' : 'grab';
+  wrap.style.visibility = state.visible ? 'visible' : 'hidden';
   document.getElementById('opacity-val').textContent = Math.round(state.opacity * 100) + '%';
   document.getElementById('rotation-val').textContent = state.rotation.toFixed(1) + '°';
   document.getElementById('scale-val').textContent = Math.round(state.scale * 100) + '%';
@@ -784,5 +845,6 @@ img.onload = () => {
 };
 
 </script>
+<div id="gps-toast" role="status" aria-live="polite"></div>
 </body>
 </html>
