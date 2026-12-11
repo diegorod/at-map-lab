@@ -1,4 +1,4 @@
-# Appalachian Footpath Treasure Map Overlay Lab
+# Appalachian Footpath Box Map Overlay Lab
 
 Interactive research tool that overlays a treasure map on a real hiking map so you can align landmarks, trails, and terrain along the Appalachian Trail.
 
@@ -18,6 +18,7 @@ If the page is blank or outdated, enable GitHub Pages (**Settings → Pages → 
 - **Outdoors** — CyclOSM (paths and trail detail)
 - Live zoom level and map center coordinates readout
 - Pan and zoom the real map freely
+- **Right-click** anywhere on the map to **copy GPS coordinates** (`lat, lng`) to the clipboard, with a confirmation popup
 
 ### Treasure map overlay
 - Full treasure map image overlaid on the base map
@@ -28,7 +29,7 @@ If the page is blank or outdated, enable GitHub Pages (**Settings → Pages → 
 - **Show Faded/Erased Dashes** — toggle between the normal map and an annotated version with faded/highlighted trail dashes
 - **Download PNG** — export the currently selected treasure map image at full resolution
 - Reset overlay to defaults
-- Show / hide overlay
+- Show / hide overlay (when hidden, the overlay does not block map clicks or right-click GPS copy)
 
 ### Points of interest
 One-click fly-to landmarks (north to south):
@@ -58,10 +59,11 @@ One-click fly-to landmarks (north to south):
 2. Jump to an area via **Points of interest** or pan/zoom manually.
 3. Drag, rotate, and scale the treasure map until landmarks line up.
 4. Adjust opacity to compare parchment features with real terrain and trails.
-5. Use **Lock overlay** when you want to pan the base map without moving the treasure map.
-6. Toggle **Show Faded/Erased Dashes** when studying trail-mark variants.
-7. Save named views as you refine alignments; export JSON for backup or sharing.
-8. Use **Hide options** for a full-width map while presenting or comparing.
+5. Use **Lock overlay** (or hide the overlay) when you want to pan the base map or right-click for GPS without moving the treasure map.
+6. **Right-click** the trail map to copy coordinates for notes or external tools.
+7. Toggle **Show Faded/Erased Dashes** when studying trail-mark variants.
+8. Save named views as you refine alignments; export JSON for backup or sharing.
+9. Use **Hide options** for a full-width map while presenting or comparing.
 
 ## Source file
 
