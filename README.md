@@ -26,8 +26,11 @@ If the page is blank or outdated, enable GitHub Pages (**Settings → Pages → 
 - **Drag** to position the overlay
 - Overlay is **anchored to the map** (moves and scales with pan/zoom — fixed to geography, not the screen)
 - **Lock overlay** — prevent accidental dragging so you can pan/zoom the base map through the overlay
-- **Show Faded/Erased Dashes** — toggle between the normal map and an annotated version with faded/highlighted trail dashes
-- **Download PNG** — export the currently selected treasure map image at full resolution
+- **Map version** dropdown:
+  - **Published** (default) — the published book map
+  - **Faded/Erased Trails** — annotated map with faded/highlighted trail dashes
+  - **Covers Details** — includes details from the version of the map Jon provided to the designer of the book
+- **Download PNG** — export the currently selected map version at full resolution
 - Reset overlay to defaults
 - Show / hide overlay (when hidden, the overlay does not block map clicks or right-click GPS copy)
 
@@ -41,7 +44,7 @@ One-click fly-to landmarks (north to south):
 6. Bly Gap, NC
 
 ### Saved settings
-- **Save new view** — name and store the current state (map type, center, zoom, overlay position/opacity/rotation/scale/visibility, lock, faded-dashes mode, and geographic anchor)
+- **Save new view** — name and store the current state (map type, center, zoom, overlay position/opacity/rotation/scale/visibility, lock, map version, and geographic anchor)
 - **Dropdown + Load** — restore a saved view
 - **Save** — overwrite the currently selected saved view
 - **Delete** — remove a saved view
@@ -59,9 +62,9 @@ One-click fly-to landmarks (north to south):
 2. Jump to an area via **Points of interest** or pan/zoom manually.
 3. Drag, rotate, and scale the treasure map until landmarks line up.
 4. Adjust opacity to compare parchment features with real terrain and trails.
-5. Use **Lock overlay** (or hide the overlay) when you want to pan the base map or right-click for GPS without moving the treasure map.
-6. **Right-click** the trail map to copy coordinates for notes or external tools.
-7. Toggle **Show Faded/Erased Dashes** when studying trail-mark variants.
+5. Switch **Map version** (Published / Faded/Erased Trails / Covers Details) as needed.
+6. Use **Lock overlay** (or hide the overlay) when you want to pan the base map or right-click for GPS without moving the treasure map.
+7. **Right-click** the trail map to copy coordinates for notes or external tools.
 8. Save named views as you refine alignments; export JSON for backup or sharing.
 9. Use **Hide options** for a full-width map while presenting or comparing.
 
